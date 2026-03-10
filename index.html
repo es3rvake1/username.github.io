@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EU Factory | Roster Viewer</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',Arial,sans-serif;background:#0a0e14;color:#e1e6f0;line-height:1.6;min-height:100vh;padding:20px}
+    .container{max-width:1500px;margin:0 auto}
+    .header,.panel,.player-card,.modal-content{background:#1e232c;border:1px solid #2f3540}
+    .header{padding:25px 30px;border-radius:12px;margin-bottom:25px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .header h1{color:#ffb347;font-size:28px;font-weight:700}
+    .header p{color:#8e9aaf;font-size:14px;margin-top:6px}
+    .action-buttons{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{padding:12px 18px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:.2s ease;display:inline-flex;align-items:center;gap:8px}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:#ffb347;color:#0a0e14}.btn-secondary{background:#2f3540;color:#e1e6f0}.btn-google{background:#3498db;color:#fff}
+    .panel{padding:22px 24px;border-radius:12px;margin-bottom:25px}
+    .search-box{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .search-input,.form-control{width:100%;padding:13px 16px;background:#0f131a;border:2px solid #2f3540;border-radius:8px;color:#e1e6f0;font-size:15px}
+    .search-input{flex:1;min-width:260px}
+    .search-input:focus,.form-control:focus{outline:none;border-color:#ffb347}
+    .status{margin-top:14px;padding:11px 14px;border-radius:8px;background:#0f131a;border-left:4px solid #2f3540;color:#d6dbe7;font-size:14px}
+    .status.success{border-left-color:#27ae60}.status.error{border-left-color:#e74c3c}.status.loading{border-left-color:#3498db}
+    .results{min-height:300px}
+    .player-card{border-radius:12px;margin-bottom:20px;overflow:hidden}
+    .player-header{background:#252b36;padding:16px 20px;border-bottom:1px solid #2f3540;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .player-header h2{color:#ffb347;font-size:22px;font-weight:700}.player-sub{color:#8e9aaf;font-size:13px;margin-top:4px}
+    .player-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .mini-btn{padding:8px 12px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:#2f3540}
+    .mini-btn.add{background:#27ae60}.mini-btn.delete{background:#b70000}
+    .chars-table{width:100%;border-collapse:collapse}
+    .chars-table th{background:#1a1f29;color:#8e9aaf;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:14px;text-align:center;border-bottom:2px solid #2f3540;white-space:nowrap}
+    .chars-table td{padding:13px 14px;border-bottom:1px solid #2a2f3a;vertical-align:middle;text-align:center}.chars-table tbody tr:hover{background:#252b36}.chars-table tr:last-child td{border-bottom:none}
+    .char-name{font-weight:700}.class-name{font-weight:700}.ilvl-high{color:#ffb347;font-weight:700}.ilvl-mid{color:#b8c1d1}.ilvl-low{color:#7f8a9d}
+    .delete-char-btn{background:none;border:none;cursor:pointer;font-size:18px;line-height:1}
+    .placeholder{text-align:center;padding:60px 20px;background:#1e232c;border-radius:12px;border:2px dashed #2f3540}.placeholder h3{color:#8e9aaf;font-size:21px;font-weight:500;margin-bottom:10px}.placeholder p{color:#5a6577}
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;justify-content:center;align-items:center;padding:20px}.modal.active{display:flex}
+    .modal-content{border:2px solid #ffb347;border-radius:16px;width:100%;max-width:720px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+    .modal-header{display:flex;justify-content:space-between;align-items:center;padding:24px 28px;border-bottom:1px solid #2f3540}.modal-header h2{color:#ffb347;font-size:24px}
+    .modal-close{background:none;border:none;color:#8e9aaf;font-size:30px;cursor:pointer}.modal-body{padding:28px}.modal-footer{display:flex;justify-content:flex-end;gap:12px;padding:20px 28px;border-top:1px solid #2f3540}
+    .form-group{margin-bottom:22px}.form-group label{display:block;color:#8e9aaf;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+    textarea.form-control{min-height:180px;resize:vertical;line-height:1.7}.help-text{color:#5a6577;font-size:13px;margin-top:8px}.mode-badge{display:inline-block;background:#0f131a;color:#ffb347;border:1px solid #2f3540;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;margin-bottom:18px}
+    .footer{margin-top:40px;padding:20px 0;text-align:center;color:#5a6577;font-size:13px;border-top:1px solid #2f3540}
+  
+    .raid-badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+    .raid-badge{padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#0f131a;border:1px solid #2f3540;color:#ffffff;min-width:64px;text-align:center;cursor:help}
+    .raid-badge.progress-some{color:#ffd166;border-color:#ffd166}
+    .raid-badge.progress-full{color:#ff6b6b;border-color:#ff6b6b}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>EU Factory | Roster Viewer</h1>
+        <p>Управление составом рейда</p>
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-primary" id="addPlayerBtn">➕ Добавить игрока</button>
+        <a href="split.html" class="btn btn-secondary">⚔️ Split Raid</a>
+        <button class="btn btn-google" id="syncOverviewBtn">📊 Обновить Overview</button>
+        <button class="btn btn-secondary" id="manualSaveBtn">📥 Сохранить копию</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="search-box">
+        <input type="text" class="search-input" id="searchInput" placeholder="Введите ник игрока для поиска...">
+        <button class="btn btn-primary" id="searchBtn">Найти</button>
+        <button class="btn btn-secondary" id="showAllBtn">Показать всех</button>
+      </div>
+      <div class="status" id="status">✅ Готово</div>
+    </div>
+
+    <div class="results" id="results"></div>
+
+    <div class="footer">
+      <p>Локальная версия • синхронизация читает Overview и raw_data</p>
+    </div>
+  </div>
+
+  <div class="modal" id="playerModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">➕ Добавить нового игрока</h2>
+        <button class="modal-close" id="closeModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="mode-badge" id="modalModeBadge">Режим: новый игрок</div>
+        <div class="form-group">
+          <label>Никнейм игрока</label>
+          <input type="text" class="form-control" id="playerName" placeholder="Например: Артас">
+        </div>
+        <div class="form-group">
+          <label>Список персонажей</label>
+          <textarea class="form-control" id="charsList" placeholder="Введите каждого персонажа с новой строки&#10;&#10;Например:&#10;Артас&#10;Артас-охотник&#10;Паладинчик"></textarea>
+          <div class="help-text">⚡ Каждая строка = отдельный персонаж</div>
+        </div>
+        <div class="form-group">
+          <label>Стартовый ILVL для новых персонажей</label>
+          <input type="number" class="form-control" id="defaultIlvl" value="600">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelBtn">Отмена</button>
+        <button class="btn btn-primary" id="savePlayerBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'eu_factory_roster';
+const OVERVIEW_SHEET_ID = '1sT0t4guPCmnZ9dqyrtKSE2so3FbpYnCagMUawJIwZGY';
+const OVERVIEW_SHEET_NAME = 'Overview';
+const RAW_DATA_SHEET_NAME = 'raw_data';
+
+const CLASS_COLORS = {
+  'demon hunter': '#a330c9',
+  'death knight': '#c41e3a',
+  'druid': '#ff7c0a',
+  'hunter': '#aad372',
+  'mage': '#3ab1d0',
+  'monk': '#01f090',
+  'paladin': '#f48cba',
+  'priest': '#ffffff',
+  'rogue': '#fff468',
+  'shaman': '#0070dd',
+  'warlock': '#8788ee',
+  'warrior': '#c69b6d',
+  'evoker': '#33937f'
+};
+
+let rosterData = [];
+let editPlayerName = null;
+let overviewIndex = new Map();
+let rawDataIndex = new Map();
+let overviewLoadedAt = null;
+
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const showAllBtn = document.getElementById('showAllBtn');
+const statusDiv = document.getElementById('status');
+const resultsDiv = document.getElementById('results');
+const addPlayerBtn = document.getElementById('addPlayerBtn');
+const syncOverviewBtn = document.getElementById('syncOverviewBtn');
+const manualSaveBtn = document.getElementById('manualSaveBtn');
+const modal = document.getElementById('playerModal');
+const closeModal = document.getElementById('closeModal');
+const cancelBtn = document.getElementById('cancelBtn');
+const savePlayerBtn = document.getElementById('savePlayerBtn');
+const playerNameInput = document.getElementById('playerName');
+const charsListInput = document.getElementById('charsList');
+const defaultIlvlInput = document.getElementById('defaultIlvl');
+const modalTitle = document.getElementById('modalTitle');
+const modalModeBadge = document.getElementById('modalModeBadge');
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function escapeJsString(value) {
+  return String(value ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function normalizeName(value) {
+  return String(value ?? '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeNameLoose(value) {
+  const normalized = normalizeName(value);
+  return normalized.split('-')[0].trim();
+}
+
+function getClassColor(className) {
+  return CLASS_COLORS[normalizeName(className)] || '#e1e6f0';
+}
+
+function getIlvlClass(ilvl) {
+  const num = Number(ilvl) || 0;
+  if (num >= 600) return 'ilvl-high';
+  if (num >= 570) return 'ilvl-mid';
+  return 'ilvl-low';
+}
+
+function persistData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rosterData));
+}
+
+function normalizeRosterData(data) {
+  if (!Array.isArray(data)) return [];
+  return data.map(player => ({
+    name: player.name || 'Без имени',
+    chars: Array.isArray(player.chars) ? player.chars.map((char, index) => ({
+      name: char.name || 'Без имени',
+      class: char.class || '',
+      ilvl: char.ilvl ?? 600,
+      tier: char.tier ?? '',
+      vault: char.vault ?? '',
+      delves: char.delves ?? '',
+      vaultTotal: char.vaultTotal ?? '',
+      delvesTotal: char.delvesTotal ?? '',
+      voidspire: Array.isArray(char.voidspire) ? char.voidspire : ['0','0','0'],
+      dreamrift: Array.isArray(char.dreamrift) ? char.dreamrift : ['0','0','0'],
+      queldanas: Array.isArray(char.queldanas) ? char.queldanas : ['0','0','0'],
+      main: !!char.main || index === 0,
+      overviewFound: !!char.overviewFound,
+      voidspireTips: Array.isArray(char.voidspireTips) ? char.voidspireTips : ['', '', ''],
+      dreamriftTips: Array.isArray(char.dreamriftTips) ? char.dreamriftTips : ['', '', ''],
+      queldanasTips: Array.isArray(char.queldanasTips) ? char.queldanasTips : ['', '', '']
+    })) : []
+  }));
+}
+
+function applyOverviewToRoster() {
+  let matched = 0;
+  let total = 0;
+  rosterData.forEach(player => {
+    player.chars.forEach(char => {
+      total += 1;
+      const normalized = normalizeName(char.name);
+      const looseNormalized = normalizeNameLoose(char.name);
+      const match = overviewIndex.get(normalized) || overviewIndex.get(looseNormalized);
+      if (match) {
+        char.overviewFound = true;
+        if (match.className) char.class = match.className;
+        if (match.ilvl !== '') char.ilvl = match.ilvl;
+        if (match.tier !== '') char.tier = match.tier;
+        if (match.vault !== '') char.vault = match.vault;
+        if (match.delves !== '') char.delves = match.delves;
+        char.vaultTotal = match.vaultTotal ?? '';
+        char.delvesTotal = match.delvesTotal ?? '';
+        matched += 1;
+      } else {
+        char.overviewFound = false;
+        char.vaultTotal = '';
+        char.delvesTotal = '';
+      }
+
+      const rawMatch = rawDataIndex.get(normalized) || rawDataIndex.get(looseNormalized);
+      if (rawMatch) {
+        char.voidspire = rawMatch.voidspire;
+        char.dreamrift = rawMatch.dreamrift;
+        char.queldanas = rawMatch.queldanas;
+        char.voidspireTips = rawMatch.voidspireTips;
+        char.dreamriftTips = rawMatch.dreamriftTips;
+        char.queldanasTips = rawMatch.queldanasTips;
+      } else {
+        char.voidspire = ['0','0','0'];
+        char.dreamrift = ['0','0','0'];
+        char.queldanas = ['0','0','0'];
+        char.voidspireTips = ['', '', ''];
+        char.dreamriftTips = ['', '', ''];
+        char.queldanasTips = ['', '', ''];
+      }
+    });
+  });
+  persistData();
+  return { matched, total };
+}
+
+function getRaidBadgeClass(value, total) {
+  const current = Number(value) || 0;
+  const max = Number(total) || 0;
+  if (max > 0 && current >= max) return 'progress-full';
+  if (current > 0) return 'progress-some';
+  return '';
+}
+
+function buildKilledTooltip(killedList) {
+  if (!Array.isArray(killedList) || !killedList.length) return 'Убиты: нет';
+  return `Убиты: ${killedList.join(', ')}`;
+}
+
+function renderRaidBadges(values, total, tooltips = [[], [], []]) {
+  const v = Array.isArray(values) ? values : ['0','0','0'];
+  const tips = Array.isArray(tooltips) ? tooltips : [[], [], []];
+  const labels = ['NM', 'HC', 'MYT'];
+  return `
+    <div class="raid-badges">
+      ${v.map((value, index) => `<span class="raid-badge ${getRaidBadgeClass(value, total)}" title="${escapeHtml(buildKilledTooltip(tips[index]))}">${labels[index]} ${escapeHtml(value ?? '0')} | ${escapeHtml(total)}</span>`).join('')}
+    </div>
+  `;
+}
+
+function renderPlayerCard(player) {
+  return `
+    <div class="player-card">
+      <div class="player-header">
+        <div>
+          <h2>👤 ${escapeHtml(player.name)}</h2>
+          <div class="player-sub">Персонажей: ${player.chars.length}</div>
+        </div>
+        <div class="player-actions">
+          <button class="mini-btn add" onclick="openEditPlayerModal('${escapeJsString(player.name)}')">➕ Персонажа</button>
+          <button class="mini-btn delete" onclick="deletePlayer('${escapeJsString(player.name)}')">🗑️ Игрока</button>
+        </div>
+      </div>
+      <table class="chars-table">
+        <thead>
+          <tr>
+            <th>Персонаж</th>
+            <th>Класс</th>
+            <th>ILVL</th>
+            <th>Tier Set</th>
+            <th>Key Week</th>
+            <th>Delves Week</th>
+            <th>The Voidspire</th>
+            <th>The Dreamrift</th>
+            <th>March on Quel'Danas</th>
+            <th>Удалить</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${player.chars.map((char, index) => {
+            const nameColor = char.overviewFound === true ? '#c2ff54' : char.overviewFound === false ? '#b70000' : '#e1e6f0';
+            return `
+              <tr>
+                <td class="char-name" style="color:${nameColor}">${escapeHtml(char.name)}</td>
+                <td class="class-name" style="color:${getClassColor(char.class)}">${escapeHtml(char.class || '-')}</td>
+                <td class="${getIlvlClass(char.ilvl)}">${escapeHtml(char.ilvl)}</td>
+                <td>${escapeHtml(char.tier || '-')}</td>
+                <td title="Всего: ${escapeHtml(char.vaultTotal || '0')}">${escapeHtml(char.vault || '-')}</td>
+                <td title="Всего: ${escapeHtml(char.delvesTotal || '0')}">${escapeHtml(char.delves ?? '-')}</td>
+                <td>${renderRaidBadges(char.voidspire, 6, char.voidspireTips)}</td>
+                <td>${renderRaidBadges(char.dreamrift, 1, char.dreamriftTips)}</td>
+                <td>${renderRaidBadges(char.queldanas, 2, char.queldanasTips)}</td>
+                <td><button class="delete-char-btn" title="Удалить персонажа" onclick="deleteCharacter('${escapeJsString(player.name)}', ${index})">🗑️</button></td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function showEmptyState(title = '📭 Нет данных', text = 'Нажмите "Добавить игрока", чтобы начать') {
+  resultsDiv.innerHTML = `<div class="placeholder"><h3>${title}</h3><p>${text}</p></div>`;
+}
+
+function renderPlayers(list) {
+  if (!list.length) {
+    showEmptyState();
+    return;
+  }
+  resultsDiv.innerHTML = list.map(renderPlayerCard).join('');
+}
+
+function showAllPlayers() {
+  renderPlayers(rosterData);
+}
+
+function resetModal() {
+  playerNameInput.value = '';
+  charsListInput.value = '';
+  defaultIlvlInput.value = '600';
+  editPlayerName = null;
+}
+
+function openNewPlayerModal() {
+  resetModal();
+  modalTitle.textContent = '➕ Добавить нового игрока';
+  modalModeBadge.textContent = 'Режим: новый игрок';
+  playerNameInput.disabled = false;
+  modal.classList.add('active');
+  playerNameInput.focus();
+}
+
+function openEditPlayerModal(playerName) {
+  resetModal();
+  editPlayerName = playerName;
+  modalTitle.textContent = '➕ Добавить персонажей игроку';
+  modalModeBadge.textContent = `Режим: редактирование игрока ${playerName}`;
+  playerNameInput.value = playerName;
+  playerNameInput.disabled = true;
+  modal.classList.add('active');
+  charsListInput.focus();
+}
+window.openEditPlayerModal = openEditPlayerModal;
+
+function closeModalWindow() {
+  modal.classList.remove('active');
+}
+
+function savePlayerFromModal() {
+  const playerName = playerNameInput.value.trim();
+  const charLines = charsListInput.value.split('\n').map(v => v.trim()).filter(Boolean);
+  const defaultIlvl = Number(defaultIlvlInput.value) || 600;
+
+  if (!playerName) {
+    alert('Введите никнейм игрока');
+    return;
+  }
+  if (!charLines.length) {
+    alert('Введите хотя бы одного персонажа');
+    return;
+  }
+
+  const newChars = charLines.map((name, index) => ({
+    name,
+    class: '',
+    ilvl: defaultIlvl,
+    tier: '',
+    vault: '',
+    delves: '',
+    vaultTotal: '',
+    delvesTotal: '',
+    voidspire: ['0','0','0'],
+    dreamrift: ['0','0','0'],
+    queldanas: ['0','0','0'],
+    main: index === 0,
+    overviewFound: false,
+    voidspireTips: ['', '', ''],
+    dreamriftTips: ['', '', ''],
+    queldanasTips: ['', '', '']
+  }));
+
+  if (editPlayerName) {
+    const player = rosterData.find(p => p.name === editPlayerName);
+    if (!player) {
+      alert('Игрок не найден');
+      return;
+    }
+    player.chars.push(...newChars);
+  } else {
+    rosterData.push({ name: playerName, chars: newChars });
+  }
+
+  if (overviewIndex.size) {
+    applyOverviewToRoster();
+  } else {
+    persistData();
+  }
+
+  closeModalWindow();
+  resetModal();
+  showAllPlayers();
+  statusDiv.textContent = editPlayerName ? '✅ Персонажи добавлены игроку' : '✅ Игрок добавлен';
+  statusDiv.className = 'status success';
+}
+
+window.deletePlayer = function(playerName) {
+  if (!confirm(`Удалить игрока ${playerName} и всех его персонажей?`)) return;
+  rosterData = rosterData.filter(p => p.name !== playerName);
+  persistData();
+  showAllPlayers();
+  statusDiv.textContent = `✅ Игрок ${playerName} удалён`;
+  statusDiv.className = 'status success';
+};
+
+window.deleteCharacter = function(playerName, charIndex) {
+  const player = rosterData.find(p => p.name === playerName);
+  if (!player) return;
+  const char = player.chars[charIndex];
+  if (!char) return;
+  if (!confirm(`Удалить персонажа ${char.name}?`)) return;
+  player.chars.splice(charIndex, 1);
+  if (player.chars.length === 0) {
+    rosterData = rosterData.filter(p => p.name !== playerName);
+  }
+  persistData();
+  showAllPlayers();
+  statusDiv.textContent = `✅ Персонаж ${char.name} удалён`;
+  statusDiv.className = 'status success';
+};
+
+function parseGvizToRows(obj) {
+  if (!obj?.table?.rows) return [];
+  return obj.table.rows.map(row => (row.c || []).map(cell => {
+    if (!cell) return '';
+    if (cell.f != null && cell.v != null && typeof cell.v === 'number') return String(cell.v);
+    if (cell.v == null) return '';
+    return String(cell.v);
+  }));
+}
+
+function buildOverviewIndex(rows) {
+  const index = new Map();
+  const knownClasses = new Set(Object.keys(CLASS_COLORS));
+
+  rows.forEach((row) => {
+    const rawName = row[0] || '';
+    const rawClass = row[1] || '';
+    const key = normalizeName(rawName);
+    const classKey = normalizeName(rawClass);
+    if (!key) return;
+    if (!knownClasses.has(classKey)) return;
+    index.set(key, { name: rawName.trim(), className: rawClass.trim(), ilvl: row[2] || '', tier: row[3] || '', vault: row[4] || '', delves: row[5] ?? '', vaultTotal: row[6] || '', delvesTotal: row[7] || '' });
+  });
+
+  return index;
+}
+
+
+function extractKilledBosses(parts, startIndex, endIndex) {
+  const killed = [];
+  for (let i = startIndex; i < endIndex; i += 1) {
+    if (Number(String(parts[i] ?? '').trim()) > 0) killed.push(i - startIndex + 1);
+  }
+  return killed;
+}
+
+function parseBadgeProgress(value) {
+  const parts = String(value ?? '').split('|').map(v => v.trim());
+  while (parts.length < 9) parts.push('0');
+
+  const voidspireKilled = extractKilledBosses(parts, 0, 6);
+  const dreamriftKilled = extractKilledBosses(parts, 6, 7);
+  const queldanasKilled = extractKilledBosses(parts, 7, 9);
+
+  return {
+    voidspireKilled,
+    dreamriftKilled,
+    queldanasKilled
+  };
+}
+
+function mergeKilledLists(existing, incoming) {
+  const merged = [...(Array.isArray(existing) ? existing : []), ...(Array.isArray(incoming) ? incoming : [])]
+    .map(value => Number(value))
+    .filter(value => Number.isFinite(value) && value > 0);
+
+  return [...new Set(merged)].sort((a, b) => a - b);
+}
+
+function buildRawDataIndex(rows) {
+  const index = new Map();
+  rows.forEach((row, rowIndex) => {
+    const rawName = row[0] || '';
+    const keys = [normalizeName(rawName), normalizeNameLoose(rawName)].filter(Boolean);
+    if (!keys.length) return;
+
+    const ek = parseBadgeProgress(row[1] || '');
+    const em = parseBadgeProgress(row[2] || '');
+    const eo = parseBadgeProgress(row[3] || '');
+
+    const parsed = {
+      voidspireTips: [ek.voidspireKilled, em.voidspireKilled, eo.voidspireKilled],
+      dreamriftTips: [ek.dreamriftKilled, em.dreamriftKilled, eo.dreamriftKilled],
+      queldanasTips: [ek.queldanasKilled, em.queldanasKilled, eo.queldanasKilled],
+      sourceRow: rowIndex + 1,
+      sourceName: String(rawName).trim()
+    };
+
+    parsed.voidspire = parsed.voidspireTips.map(list => String(list.length));
+    parsed.dreamrift = parsed.dreamriftTips.map(list => String(list.length));
+    parsed.queldanas = parsed.queldanasTips.map(list => String(list.length));
+
+    keys.forEach((key) => {
+      const prev = index.get(key);
+      if (!prev) {
+        index.set(key, parsed);
+        return;
+      }
+
+      const voidspireTips = [0, 1, 2].map(i => mergeKilledLists(prev.voidspireTips[i], parsed.voidspireTips[i]));
+      const dreamriftTips = [0, 1, 2].map(i => mergeKilledLists(prev.dreamriftTips[i], parsed.dreamriftTips[i]));
+      const queldanasTips = [0, 1, 2].map(i => mergeKilledLists(prev.queldanasTips[i], parsed.queldanasTips[i]));
+
+      index.set(key, {
+        voidspireTips,
+        dreamriftTips,
+        queldanasTips,
+        voidspire: voidspireTips.map(list => String(list.length)),
+        dreamrift: dreamriftTips.map(list => String(list.length)),
+        queldanas: queldanasTips.map(list => String(list.length)),
+        sourceRow: prev.sourceRow,
+        sourceName: prev.sourceName
+      });
+    });
+  });
+  return index;
+}
+
+function loadRawDataFromGoogle() {
+  return new Promise((resolve, reject) => {
+    const callbackName = `rawDataCallback_${Date.now()}_${Math.floor(Math.random()*10000)}`;
+    const query = encodeURIComponent('select A, EK, EM, EO where A is not null limit 208');
+    const cacheBust = `cb=${Date.now()}_${Math.floor(Math.random()*100000)}`;
+    const url = `https://docs.google.com/spreadsheets/d/${OVERVIEW_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(RAW_DATA_SHEET_NAME)}&tq=${query}&tqx=out:json;responseHandler:${callbackName}&${cacheBust}`;
+
+    const script = document.createElement('script');
+    let finished = false;
+
+    const cleanup = () => {
+      if (script.parentNode) script.parentNode.removeChild(script);
+      delete window[callbackName];
+    };
+
+    const fail = (message) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      reject(new Error(message));
+    };
+
+    const timer = setTimeout(() => fail('Request timed out'), 15000);
+
+    window[callbackName] = (response) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      cleanup();
+      if (response?.status === 'error') {
+        reject(new Error(response.errors?.[0]?.detailed_message || response.errors?.[0]?.message || 'Ошибка ответа Google'));
+        return;
+      }
+      resolve(parseGvizToRows(response));
+    };
+
+    script.onerror = () => {
+      clearTimeout(timer);
+      fail('Не удалось загрузить raw_data');
+    };
+
+    script.src = url;
+    document.body.appendChild(script);
+  });
+}
+
+function loadOverviewFromGoogle() {
+  return new Promise((resolve, reject) => {
+    const callbackName = `overviewCallback_${Date.now()}_${Math.floor(Math.random()*10000)}`;
+    const query = encodeURIComponent('select A, F, H, Q, BI, BB, BH, BA');
+    const cacheBust = `cb=${Date.now()}_${Math.floor(Math.random()*100000)}`;
+    const url = `https://docs.google.com/spreadsheets/d/${OVERVIEW_SHEET_ID}/gviz/tq?sheet=${encodeURIComponent(OVERVIEW_SHEET_NAME)}&tq=${query}&tqx=out:json;responseHandler:${callbackName}&${cacheBust}`;
+
+    const script = document.createElement('script');
+    let finished = false;
+
+    const cleanup = () => {
+      if (script.parentNode) script.parentNode.removeChild(script);
+      delete window[callbackName];
+    };
+
+    const fail = (message) => {
+      if (finished) return;
+      finished = true;
+      cleanup();
+      reject(new Error(message));
+    };
+
+    const timer = setTimeout(() => fail('Request timed out'), 15000);
+
+    window[callbackName] = (response) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      cleanup();
+      if (response?.status === 'error') {
+        reject(new Error(response.errors?.[0]?.detailed_message || response.errors?.[0]?.message || 'Ошибка ответа Google'));
+        return;
+      }
+      resolve(parseGvizToRows(response));
+    };
+
+    script.onerror = () => {
+      clearTimeout(timer);
+      fail('Не удалось загрузить данные Google Sheets');
+    };
+
+    script.src = url;
+    document.body.appendChild(script);
+  });
+}
+
+async function syncOverview() {
+  statusDiv.textContent = '⏳ Читаем листы Overview и raw_data...';
+  statusDiv.className = 'status loading';
+
+  try {
+    const [overviewRows, rawRows] = await Promise.all([
+      loadOverviewFromGoogle(),
+      loadRawDataFromGoogle()
+    ]);
+    overviewIndex = buildOverviewIndex(overviewRows);
+    rawDataIndex = buildRawDataIndex(rawRows);
+    overviewLoadedAt = new Date();
+    const result = applyOverviewToRoster();
+    showAllPlayers();
+    statusDiv.textContent = `✅ Обновлено: Overview ${result.matched}/${result.total}, raw_data ${rawRows.length}.`;
+    statusDiv.className = 'status success';
+  } catch (error) {
+    console.error(error);
+    statusDiv.textContent = `❌ Ошибка обновления: ${error.message}`;
+    statusDiv.className = 'status error';
+  }
+}
+
+function searchPlayers() {
+  const query = normalizeName(searchInput.value);
+  if (!query) {
+    statusDiv.textContent = '⚠️ Введите ник для поиска';
+    statusDiv.className = 'status error';
+    return;
+  }
+  const filtered = rosterData.filter(player => normalizeName(player.name).includes(query));
+  if (!filtered.length) {
+    showEmptyState('❌ Ничего не найдено', 'Попробуйте другой ник');
+    statusDiv.textContent = '❌ Ничего не найдено';
+    statusDiv.className = 'status error';
+    return;
+  }
+  renderPlayers(filtered);
+  statusDiv.textContent = `✅ Найдено игроков: ${filtered.length}`;
+  statusDiv.className = 'status success';
+}
+
+manualSaveBtn.addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(rosterData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `roster-${new Date().toISOString().split('T')[0]}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+addPlayerBtn.addEventListener('click', openNewPlayerModal);
+closeModal.addEventListener('click', closeModalWindow);
+cancelBtn.addEventListener('click', closeModalWindow);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModalWindow(); });
+savePlayerBtn.addEventListener('click', savePlayerFromModal);
+searchBtn.addEventListener('click', searchPlayers);
+showAllBtn.addEventListener('click', showAllPlayers);
+searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') searchPlayers(); });
+syncOverviewBtn.addEventListener('click', syncOverview);
+
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) rosterData = normalizeRosterData(JSON.parse(saved));
+} catch (e) {
+  console.warn('Не удалось прочитать localStorage', e);
+}
+
+if (rosterData.length) {
+  showAllPlayers();
+} else {
+  showEmptyState('📭 Нет данных', 'Нажмите «Добавить игрока», чтобы начать');
+}
+</script>
+</body>
+</html>
